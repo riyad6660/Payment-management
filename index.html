@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Model Pharma</title>
+    <style>
+        :root {
+            --primary: #009688; /* Medical Green */
+            --dark: #00796b;
+            --light: #e0f2f1;
+            --danger: #d32f2f;
+            --bg: #f4f7f6;
+            --card-bg: #ffffff;
+            --text: #333;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body { margin: 0; padding: 0; background-color: var(--bg); color: var(--text); padding-bottom: 80px; }
+
+        /* Header */
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        header h1 { margin: 0; font-size: 1.5rem; }
+        header p { margin: 5px 0 0; font-size: 0.9rem; opacity: 0.9; }
+
+        /* Container */
+        .container { padding: 15px; max-width: 600px; margin: 0 auto; }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: bold;            color: var(--dark);
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--light);
+            padding-bottom: 10px;
+        }
+
+        /* Form Elements */
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        input:focus { outline: none; border-color: var(--primary); }
+
+        button.btn-primary {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button.btn-primary:active { background-color: var(--dark); }
+
+        /* Tomorrow's Summary Section */
+        .summary-box {
+            background-color: var(--light);
+            border-left: 5px solid var(--primary);
+        }
+        .total-display {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--dark);
+            text-align: right;
+        }
+        .total-label { text-align: right; font-size: 0.9rem; color: #666; }
+
+        /* List Items */
+        .payment-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .payment-item:last-child { border-bottom: none; }
+        .item-info h4 { margin: 0; font-size: 1rem; }
+        .item-info span { font-size: 0.85rem; color: #777; }
+        .item-amount { font-weight: bold; color: var(--danger); }
+        
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #999;
+            font-size: 1.2rem;
+            margin-left: 10px;
+            cursor: pointer;
+        }
+
+        /* Notification Permission Button */
+        #notify-btn {
+            background: none;
+            border: 1px solid white;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        /* Floating Action Button for Home */
+        .fab {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--dark);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            font-size: 1.5rem;
+            text-decoration: none;
+        }
+
+        .empty-state { text-align: center; color: #999; padding: 20px; font-style: italic; }
+    </style>
+</head><body>
+
+<header>
+    <h1>Model Pharma</h1>
+    <p>Vendor Payment Manager</p>
+    <button id="notify-btn" onclick="requestNotificationPermission()">🔔 Enable Alerts</button>
+</header>
+
+<div class="container">
+
+    <!-- TOMORROW'S PREVIEW (The "Closing Time" Check) -->
+    <div class="card summary-box">
+        <div class="card-title">📅 Due Tomorrow</div>
+        <div id="tomorrow-list">
+            <!-- JS will populate this -->
+        </div>
+        <hr style="border: 0; border-top: 1px solid #ccc; margin: 10px 0;">
+        <div class="total-label">Total Payable Tomorrow:</div>
+        <div class="total-display" id="tomorrow-total">$0.00</div>
+    </div>
+
+    <!-- ADD NEW PAYMENT -->
+    <div class="card">
+        <div class="card-title">➕ Schedule Payment</div>
+        <form id="payment-form">
+            <label>Company Name</label>
+            <input type="text" id="company" placeholder="e.g. Pfizer, Square, etc." required>
+
+            <label>Amount</label>
+            <input type="number" id="amount" placeholder="0.00" step="0.01" required>
+
+            <label>Payment Date</label>
+            <input type="date" id="date" required>
+
+            <button type="submit" class="btn-primary">Save Schedule</button>
+        </form>
+    </div>
+
+    <!-- UPCOMING LIST -->
+    <div class="card">
+        <div class="card-title">🗓 Upcoming Payments</div>
+        <div id="upcoming-list">
+            <!-- JS will populate this -->
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- APP LOGIC ---
+    // Load data from LocalStorage or initialize empty array
+    let payments = JSON.parse(localStorage.getItem('modelPharmaPayments')) || [];
+
+    const form = document.getElementById('payment-form');
+    const dateInput = document.getElementById('date');
+
+    // Set default date to today
+    dateInput.valueAsDate = new Date();
+
+    // 1. SAVE DATA
+    function saveData() {
+        localStorage.setItem('modelPharmaPayments', JSON.stringify(payments));
+        renderApp();
+    }
+
+    // 2. ADD PAYMENT
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const company = document.getElementById('company').value;
+        const amount = parseFloat(document.getElementById('amount').value);
+        const date = document.getElementById('date').value;
+
+        // Simple Conflict Check (Warning only, allows override if needed)
+        const countOnDay = payments.filter(p => p.date === date).length;
+        if(countOnDay >= 3) {
+            if(!confirm(`Warning: You already have ${countOnDay} payments on ${date}. Are you sure you want to add another? This might cause crowding.`)) {
+                return;
+            }
+        }
+
+        const newPayment = {
+            id: Date.now(),
+            company,
+            amount,
+            date
+        };
+
+        payments.push(newPayment);
+        // Sort by date
+        payments.sort((a, b) => new Date(a.date) - new Date(b.date));
+        
+        saveData();
+        form.reset();
+        dateInput.valueAsDate = new Date(); // Reset date to today
+        
+        // Trigger notification test if enabled
+        sendNotification("Payment Scheduled", `Added ${company} for ${date}`);
+    });
+    // 3. DELETE PAYMENT
+    function deletePayment(id) {
+        if(confirm('Delete this scheduled payment?')) {
+            payments = payments.filter(p => p.id !== id);
+            saveData();
+        }
+    }
+
+    // 4. RENDER UI
+    function renderApp() {
+        const upcomingList = document.getElementById('upcoming-list');
+        const tomorrowList = document.getElementById('tomorrow-list');
+        const tomorrowTotalEl = document.getElementById('tomorrow-total');
+
+        upcomingList.innerHTML = '';
+        tomorrowList.innerHTML = '';
+
+        // Calculate Tomorrow's Date String (YYYY-MM-DD) local time
+        const today = new Date();
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+        let tomorrowTotal = 0;
+        let hasTomorrowPayments = false;
+
+        // Filter future payments for main list
+        const todayStr = today.toISOString().split('T')[0];
+        
+        if (payments.length === 0) {
+            upcomingList.innerHTML = '<div class="empty-state">No scheduled payments.</div>';
+        }
+
+        payments.forEach(p => {
+            // Create HTML for item
+            const itemHTML = `
+                <div class="payment-item">
+                    <div class="item-info">
+                        <h4>${p.company}</h4>
+                        <span>${p.date}</span>
+                    </div>
+                    <div style="display:flex; align-items:center;">
+                        <div class="item-amount">$${p.amount.toFixed(2)}</div>
+                        <button class="delete-btn" onclick="deletePayment(${p.id})">&times;</button>
+                    </div>
+                </div>
+            `;
+
+            // Add to Main Upcoming List (only show today and future)            if (p.date >= todayStr) {
+                upcomingList.innerHTML += itemHTML;
+            }
+
+            // Check if this payment is for Tomorrow
+            if (p.date === tomorrowStr) {
+                tomorrowTotal += p.amount;
+                hasTomorrowPayments = true;
+                tomorrowList.innerHTML += itemHTML;
+            }
+        });
+
+        if (!hasTomorrowPayments) {
+            tomorrowList.innerHTML = '<div class="empty-state">No payments due tomorrow. Good job!</div>';
+        }
+
+        tomorrowTotalEl.textContent = '$' + tomorrowTotal.toFixed(2);
+    }
+
+    // 5. NOTIFICATION SYSTEM
+    function requestNotificationPermission() {
+        if (!("Notification" in window)) {
+            alert("This browser does not support desktop notification");
+        } else {
+            Notification.requestPermission().then(permission => {
+                if (permission === "granted") {
+                    new Notification("Model Pharma", { body: "Notifications Enabled!" });
+                }
+            });
+        }
+    }
+
+    function sendNotification(title, body) {
+        if (Notification.permission === "granted") {
+            new Notification(title, { body: body });
+        }
+    }
+
+    // Check for reminders every minute (Simulating Alarm)
+    setInterval(() => {
+        const now = new Date();
+        // Check if it is 8:00 PM (20:00) - Typical closing time
+        // For testing purposes, we check if seconds == 0 to trigger hourly, 
+        // but logic below is set for 8 PM daily reminder.
+        if (now.getHours() === 20 && now.getMinutes() === 0 && now.getSeconds() === 0) {
+            const tomorrowTotal = document.getElementById('tomorrow-total').innerText;
+            sendNotification("🌙 Closing Time Reminder", `Tomorrow's Total Payment: ${tomorrowTotal}. Check the app for details.`);
+        }
+    }, 1000);
+    // Initial Render
+    renderApp();
+
+</script>
+
+</body>
+</html>
